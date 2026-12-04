@@ -1,0 +1,91 @@
+# Example core configuration. Copy to config/pipeline.yaml; strategy packages add their own sections.
+# Data pipeline configuration. Every research run is defined by: code commit + this file + raw data.
+store_root: data_store          # git-ignored local Parquet store
+source: yahoo                   # yahoo (free, prototyping) | ibkr (needs TWS / IB Gateway)
+start: "2010-01-01"
+end: null                       # null = last completed NYSE session
+calendar: XNYS
+indices: [sp500, nasdaq100, sp400, sp600]   # sp400/sp600 = expanded search universe
+extra_symbols: [SPY, QQQ]       # benchmarks / hedges, always ingested
+cleaning:
+  max_ffill_sessions: 3         # only bridge gaps this short
+  outlier_window: 63            # ~3 months trailing for robust return scale
+  outlier_z: 10.0               # robust z-score that counts as extreme
+  outlier_min_abs_return: 0.10  # ...and at least a 10% log move
+  reversal_fraction: 0.7        # spike that gives back >=70% next day = bad tick
+  stale_run_sessions: 5
+  split_tolerance: 0.02
+  split_max_move: 0.15          # own move allowed on a vendor-reported split day
+  min_coverage: 0.97            # warning only; exclusion is point-in-time
+  adjustment_tolerance: 1.0e-4  # validation V10
+
+filters:
+  min_price: 10.0                      # D-02
+  min_median_dollar_volume: 50000000   # $50M/day trailing median (D-02)
+  liquidity_window: 63
+  min_history_sessions: 252            # one year of history before a name is eligible
+  min_window_coverage: 0.95
+
+ibkr:
+  host: 127.0.0.1
+  port: 7497                    # 7497 TWS paper | 7496 TWS live | 4002/4001 Gateway
+  client_id: 17                 # distinct from the live trading client
+  max_requests_per_window: 300   # daily bars are soft-throttled; lower if TWS reports error 162
+  window_seconds: 600
+  request_timeout: 120
+  volume_multiplier: 1.0
+
+# ---------------------------------------------------------------------------------------
+# Trading, cost, risk and backtest parameters (shared by every strategy)
+# ---------------------------------------------------------------------------------------
+costs:                          # IBKR tiered US equities; verify current rates (D-15)
+  assumed_spread_bps: 3.0       # cost-model spread until live IBKR quotes are wired in
+  spread_model: flat            # flat | liquidity (wider spreads for thinner names, D-33; used for S&P 1500)
+  spread_reference_dollar_volume: 50000000
+  spread_max_multiple: 5.0
+  plan: tiered
+  slippage_bps: 2.0
+  borrow_rate_annual: 0.0025
+
+risk:                           # limits enforced by risk/manager.py (D-16, D-17, D-24..D-26); % of strategy capital
+  # sizing
+  target_pair_daily_vol: 0.002  # each pair sized to this daily P&L stdev
+  max_pair_gross_pct: 0.10      # both legs together
+  max_adv_pct: 0.01             # each leg <= 1% of 63-day median $ volume
+  # exposure
+  max_gross_leverage: 2.0
+  max_net_exposure_pct: 0.10
+  # tail risk, checked on the proposed book before every trade
+  var_confidence: 0.99
+  var_window: 500
+  max_var_pct_of_capital: 0.02
+  es_confidence: 0.975
+  max_es_pct_of_capital: 0.03
+  var_derisk_multiple: 1.5      # current book above 1.5x the VaR limit -> scale everything down
+  max_stress_loss_pct: 0.10
+  # loss limits
+  pair_loss_limit_pct: 0.01     # close one pair
+  daily_loss_reduce_pct: 0.02   # REDUCE
+  drawdown_reduce_pct: 0.05     # REDUCE
+  drawdown_flatten_pct: 0.10    # FLATTEN, latched until `statarb risk reset`
+  drawdown_rebase_sessions: 21  # flat this long in drawdown -> high-water mark resets (no REDUCE deadlock)
+  # operational
+  on_strategy_error: halt       # halt | flatten
+  max_orders_per_bar: 60
+  max_order_pct_of_capital: 0.10
+  max_missing_price_sessions: 3
+  max_rejections_per_day: 5
+  min_excess_liquidity_pct: 0.10
+  flatten_excess_liquidity_pct: 0.05
+  backtest_reset_after_sessions: 21
+
+backtest:                       # walk-forward backtest (D-21, D-28)
+  start: "2012-01-03"           # first trading session; data from 2010 feeds formation and eligibility
+  end: null                     # null = latest session in the store
+  capital: 1000000.0
+  fill: next_open               # next_open | next_close: orders decided at a close fill on the next session
+  max_fill_delay: 5             # sessions an order with no price is retried before it is dropped
+  benchmark: SPY
+  indices: [sp500]              # point-in-time membership used for eligibility
+  group_by: sector              # security_master column passed to strategies as the economic group
+  out_dir: reports

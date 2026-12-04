@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Local secrets / account settings
+config/settings.yaml
+config/*.local.yaml
+.env
+
+# Generated market data and backtest output
+data_store/
+reports/
+*.pkl
