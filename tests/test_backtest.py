@@ -111,6 +111,34 @@ def test_dividends_paid_on_shorts_received_on_longs_and_borrow_charged():
     assert r.daily["borrow"].iloc[2:].gt(0).all()
 
 
+def test_cash_earns_interest_act_360_at_the_previous_sessions_rate(tmp_path):
+    end = DATES[300]
+    flat = run(with_backtest(CFG, cash_rate_annual=0.0), factory=Hold, end=end)
+    assert flat.daily["interest"].eq(0).all()
+    const = run(with_backtest(CFG, cash_rate_annual=0.05), factory=Hold, end=end)
+    d = const.daily
+    nights = d.index.to_series().diff().dt.days
+    assert (d["cash"] > 0).all()
+    # interest is booked before today's fills, so it accrues on yesterday's closing cash
+    approx = (d["cash"].shift(1) * 0.05 * nights / 360.0).iloc[1:]
+    assert d["interest"].iloc[1:].to_numpy() == pytest.approx(approx.to_numpy(), rel=1e-9)
+    gain = (const.daily["equity"] - flat.daily["equity"]).iloc[-1]
+    assert gain == pytest.approx(const.daily["interest"].sum(), rel=0.01)
+
+    # a FRED-style file: "." is missing, rates in percent, carried forward (never back)
+    csv = tmp_path / "rate.csv"
+    days = DATES[250:301]
+    vals = ["2.0"] * 30 + ["."] + ["4.0"] * 20
+    csv.write_text("observation_date,DTB3\n" + "\n".join(f"{t.date()},{v}" for t, v in zip(days, vals, strict=True)))
+    r = run(with_backtest(CFG, cash_rate_file=str(csv), cash_rate_annual=9.0), factory=Hold, end=end)
+    i = r.daily["interest"]
+    nights = r.daily.index.to_series().diff().dt.days
+    implied = (i / (r.daily["cash"].shift(1) * nights / 360.0)).iloc[1:]
+    assert set(implied.round(6)) <= {0.02, 0.04}
+    with pytest.raises(ValueError, match="does not cover"):
+        run(with_backtest(CFG, cash_rate_file=str(csv), start=str(DATES[240].date())), factory=Hold, end=end)
+
+
 def test_order_without_a_price_is_retried_then_dropped():
     gone = PANEL.open.copy(), PANEL.close.copy()
     for frame in gone:

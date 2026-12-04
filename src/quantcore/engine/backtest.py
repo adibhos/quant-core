@@ -7,7 +7,7 @@ report each fit through :meth:`Strategy.formation_log`.
 
 Per session ``d``:
 
-    1. dividends and borrow fees on the book held overnight into d
+    1. interest on cash (``backtest.cash_rate_*``), dividends and borrow fees on the book held overnight into d
     2. fill yesterday's orders at the open of d (or close of d, or as limit orders), paying IBKR costs
     3. EngineCore.step(d): mark to close, kill switch, risk, strategy, orders for d+1
     4. record equity, exposure and the risk level
@@ -176,10 +176,15 @@ class Backtester:
         latched_since: pd.Timestamp | None = None
         prev_day: pd.Timestamp | None = None
 
+        cash_rate = cash_rate_series(bt, sessions)
+
         for day in sessions:
-            costs_today = borrow_today = divs_today = 0.0
+            costs_today = borrow_today = divs_today = interest_today = 0.0
 
             # 1. overnight cash flows on the book held into today
+            if prev_day is not None and book.cash > 0 and cash_rate is not None:
+                interest_today = book.cash * float(cash_rate.at[prev_day]) * (day - prev_day).days / 360.0
+                book.apply_cash("", interest_today)
             if prev_day is not None and book.positions:
                 nights = (day - prev_day).days
                 div_row = panel.dividend.loc[day] if panel.dividend is not None else None
@@ -302,7 +307,7 @@ class Backtester:
                           "gross": float(expo.abs().sum()), "net": float(expo.sum()),
                           "positions": len(book.positions), "orders": len(result.orders),
                           "costs": costs_today, "borrow": borrow_today, "dividends": divs_today,
-                          "level": result.level.name})
+                          "interest": interest_today, "level": result.level.name})
             prev_day = day
             if progress is not None:
                 progress(day, book)
@@ -327,6 +332,21 @@ class Backtester:
                 [{"position_id": pid, "opened": trips[pid].opened if pid in trips else pd.NaT,
                   "legs": dict(legs), "pnl": book.position_pnl(pid)} for pid, legs in book.positions.items()],
                 columns=["position_id", "opened", "legs", "pnl"]))
+
+
+def cash_rate_series(bt, sessions: pd.DatetimeIndex) -> pd.Series | None:
+    """Annual cash rate (decimal) per session, or None when cash earns nothing."""
+    if bt.cash_rate_file:
+        raw = pd.read_csv(bt.cash_rate_file, index_col=0, parse_dates=True, na_values=["."])
+        rate = pd.to_numeric(raw.iloc[:, 0], errors="coerce").dropna() / 100.0
+        rate = rate.sort_index()
+        if rate.empty or rate.index[0] > sessions[0]:
+            raise ValueError(f"{bt.cash_rate_file} does not cover {sessions[0].date()}")
+        # The rate published on a date is known that day: carry it forward, never back.
+        return rate.reindex(rate.index.union(sessions)).ffill().loc[sessions]
+    if bt.cash_rate_annual:
+        return pd.Series(bt.cash_rate_annual, index=sessions)
+    return None
 
 
 def with_backtest(cfg: PipelineConfig, **overrides) -> PipelineConfig:

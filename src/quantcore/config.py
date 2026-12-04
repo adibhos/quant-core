@@ -169,8 +169,14 @@ class BacktestConfig:
     limit_through_bps: float = 2.0
     # Orders whose reason contains any of these always go to market (risk exits must not wait).
     limit_market_reasons: tuple[str, ...] = ("flatten", "risk", "stop")
+    # Interest on positive cash, accrued Act/360 over the nights between sessions at the rate known on
+    # the previous session. A constant annual rate, or a CSV of daily annual rates in percent (first
+    # column a date, second the rate, "." = missing; FRED's DTB3 export works as is), which wins if set.
+    # Off by default. Short-sale proceeds count as cash here, so leave it off for long/short books.
+    cash_rate_annual: float = 0.0
+    cash_rate_file: str | None = None
     benchmark: str = "SPY"
-    indices: tuple[str, ...] = ("sp500",)    # membership used for point-in-time eligibility; () = no index filter
+    indices: tuple[str, ...] = ("sp500",)   # membership used for point-in-time eligibility; () = no index filter
     group_by: str = "sector"                 # security_master column passed to strategies as the economic group
     out_dir: Path = Path("reports")
 
