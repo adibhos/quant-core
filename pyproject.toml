@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quantcore"
-version = "0.3.0"
+version = "0.4.0"
 description = "Shared trading-research infrastructure: survivorship-aware data pipeline, event-driven backtester with limit orders, IBKR cost model, independent risk manager and Monte Carlo study tools"
 readme = "README.md"
 requires-python = ">=3.11"

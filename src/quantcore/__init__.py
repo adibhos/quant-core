@@ -11,4 +11,4 @@ quantcore.analysis    Performance metrics and Monte Carlo tools.
 quantcore.cli         Command-line entry point (``quantcore --help``).
 """
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

@@ -34,6 +34,9 @@ study scripts. There's no strategy-specific data loading and no strategy-specifi
   - An independent validator (rules V01–V10) with a repair or quarantine path.
   - Point-in-time index membership and eligibility, lagged one day.
   - A fixed-universe mode (`backtest.indices: []`) for ETF strategies. Details: [docs/data_pipeline.md](docs/data_pipeline.md).
+  - A separate close-only path for long index-level histories (`quantcore.data.index_series`, v0.4.0), e.g.
+    ^GSPC from 1928, whose early bars have open = close and no volume. It has its own rules (dates, values,
+    gaps with listed closures, reversing spikes flagged for review) so the stock validator is not weakened.
 - **Strategy contract** (`quantcore.strategies.base`):
   - Data is pushed in and never pulled.
   - Strategies output target holdings, not orders.
@@ -103,7 +106,7 @@ pytest                                 # synthetic data, no network
 ```
 
 Strategy repositories pin a release:
-`pip install "quantcore @ git+https://github.com/adibhos/quant-core@v0.3.0"`.
+`pip install "quantcore @ git+https://github.com/adibhos/quant-core@v0.4.0"`.
 Pinning keeps old papers reproducible when the core changes.
 
 ## Layout
