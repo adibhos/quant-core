@@ -95,7 +95,7 @@ pytest                                 # synthetic data, no network
 ```
 
 Strategy repositories pin a release:
-`pip install "quantcore @ git+https://github.com/adibhos/quant-core@v0.1.0"`.
+`pip install "quantcore @ git+https://github.com/adibhos/quant-core@v0.2.0"`.
 Pinning keeps old papers reproducible when the core changes.
 
 ## Layout
@@ -111,3 +111,7 @@ src/quantcore/
 tests/                 pytest suite on synthetic data
 config/                pipeline.example.yaml (core sections)
 ```
+
+## Licence and citation
+
+MIT ([LICENSE](LICENSE)). To cite, see [CITATION.cff](CITATION.cff).
