@@ -57,6 +57,14 @@ study scripts. There's no strategy-specific data loading and no strategy-specifi
   - Performance metrics.
   - Stationary block bootstrap and permutation p-values.
   - A parallel runner for many walk-forward backtests (nulls, sensitivity, synthetic markets).
+- **Cross-validation inside a walk-forward window** (`quantcore.analysis.cv`, v0.3.0):
+  - Blocked k-fold: each validation fold is one contiguous block; days are never shuffled.
+  - Purge and embargo: training sessions within `embargo` sessions of the validation block are dropped.
+    Folds index only the window, so nothing after its end can enter (both properties are tested).
+  - A default-unless-clearly-better rule: keep the default setting unless the best candidate beats it by more
+    than one standard error of the paired fold differences.
+  - `WalkForwardTuner` makes that choice at every refit date and logs it, for reporting how often each
+    setting was chosen.
 
 ## Using it from a strategy package
 
@@ -95,7 +103,7 @@ pytest                                 # synthetic data, no network
 ```
 
 Strategy repositories pin a release:
-`pip install "quantcore @ git+https://github.com/adibhos/quant-core@v0.2.0"`.
+`pip install "quantcore @ git+https://github.com/adibhos/quant-core@v0.3.0"`.
 Pinning keeps old papers reproducible when the core changes.
 
 ## Layout
