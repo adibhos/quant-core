@@ -73,7 +73,7 @@ Nothing else touches the data. Steps marked *flag* change no values.
 | 6 | `cleaning` 2 | Impossible values | Price ≤ 0 → missing; negative volume → missing; rows without close and adj close dropped. |
 | 7 | `cleaning` 3 | OHLC repair | High set to max(O,H,L,C), low to min; missing open set to close (`flag_ohlc_repaired`). |
 | 8 | `cleaning` 4 | Bad ticks | Market-relative log return with robust z > 10 (trailing 63-day median/MAD) **and** ≥ 10%, which reverses ≥ 70% the next day → prices set to missing, then filled in step 11 (`flag_bad_tick`). Uses one bar of hindsight; repairs vendor errors only. |
-| 9 | `cleaning` 4 | Large moves | Same test without the reversal → kept unchanged (*flag*, `flag_large_move`). Feeds the signal block after news. |
+| 9 | `cleaning` 4 | Large moves | Same test, without waiting for the reversal (known at the close, so every extreme day including a bad tick) → kept unchanged (*flag*, `flag_large_move`). Before v0.4.1 only moves that did not revert the next day were flagged, one bar of hindsight. Feeds the signal block after news. |
 | 10 | `cleaning` 5 | Split check | Jump matching a split ratio (2, 3, 1.5, ... ± 2%) → *flag*, and still a large move. A fall of 1/k on a day the vendor reports a k:1 split (stock's own move up to ±15%) = unadjusted split → repaired by validation (R1). |
 | 11 | `cleaning` 6 | Calendar + gaps | Reindex to every session between first and last bar. Gaps ≤ 3 sessions: forward-fill close and adj close, OHLC = close, volume 0 (`flag_filled`). Longer gaps stay missing. |
 | 12 | `cleaning` 7 | Stale | ≥ 5 sessions of unchanged price on zero volume → *flag* (`flag_stale`). |

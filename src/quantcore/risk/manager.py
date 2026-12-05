@@ -101,7 +101,10 @@ class RiskManager:
                 breaches.append(Breach("margin", RiskLevel.REDUCE,
                                        f"excess liquidity {health.excess_liquidity_pct:.1%}"))
 
-        dd, day = self._drawdown(book, snapshot, breaches), book.daily_pnl() / book.capital
+        # Loss limits are fractions of equity now (previous close for the day's loss), not of starting
+        # capital: a book that has grown (or shrunk) keeps the same limits in percent.
+        prev = book.previous_equity()
+        dd, day = self._drawdown(book, snapshot, breaches), (book.daily_pnl() / prev if prev > 0 else 0.0)
         if dd >= c.drawdown_flatten_pct:
             breaches.append(Breach("drawdown", RiskLevel.FLATTEN, f"{dd:.1%} from high-water mark"))
         elif dd >= c.drawdown_reduce_pct:
@@ -112,7 +115,7 @@ class RiskManager:
         held = book.holdings()
         genuine = snapshot.genuine_log_price(sorted(held)) if held else pd.Series(dtype=float)
         self._missing = {s: (self._missing.get(s, 0) + 1 if pd.isna(genuine.get(s)) else 0) for s in held}
-        capital = book.capital
+        capital = book.equity()
         for pid, legs in book.positions.items():
             nonzero = [s for s, q in legs.items() if q != 0]
             if len(legs) >= 2 and len(nonzero) == 1:

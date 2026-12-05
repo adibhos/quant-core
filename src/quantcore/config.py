@@ -109,7 +109,8 @@ class CostConfig:
 
 @dataclass(frozen=True)
 class RiskConfig:
-    """Limits enforced by ``risk.manager`` (docs/methodology.md D-24..D-27). All % are of strategy capital."""
+    """Limits enforced by ``risk.manager`` (docs/methodology.md D-24..D-27). All % are of strategy equity
+    (the daily loss: of the previous close's equity; before v0.4.1, of starting capital)."""
 
     # Sizing (D-16)
     target_pair_daily_vol: float = 0.002     # each pair sized to this daily P&L stdev

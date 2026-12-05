@@ -127,3 +127,15 @@ def test_unconfirmed_split_like_jump_stays_a_large_move(bars, sessions):
     assert clean.loc[day, "flag_split_suspect"]
     assert clean.loc[day, "flag_large_move"]  # still blocks new entries in the signal layer
     assert report.passed
+
+
+def test_large_move_flag_does_not_depend_on_the_next_day(bars, sessions):
+    """At the close of an extreme day nobody knows yet whether it reverts: the flag must be the same."""
+    day = bars.index[200]
+    spike = bars.copy()
+    spike.loc[day, ["close", "adj_close", "high"]] *= 3.0                 # reverts the next day
+    jump = bars.copy()
+    jump.loc[day:, ["open", "high", "low", "close", "adj_close"]] *= 3.0  # persists
+    a, _ = clean_daily_bars(spike, sessions, CFG)
+    b, _ = clean_daily_bars(jump, sessions, CFG)
+    assert a.loc[day, "flag_large_move"] and b.loc[day, "flag_large_move"]

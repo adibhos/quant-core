@@ -90,6 +90,10 @@ class Portfolio:
             return 0.0
         return self.equity_curve[-1][1] - self.equity_curve[-2][1]
 
+    def previous_equity(self) -> float:
+        """Equity at the previous mark (starting capital before the second mark)."""
+        return self.equity_curve[-2][1] if len(self.equity_curve) >= 2 else self.capital
+
     def drawdown(self) -> float:
         """Fractional decline from the high-water mark (0 = at the high)."""
         if not self.equity_curve:

@@ -178,7 +178,10 @@ def clean_daily_bars(raw: pd.DataFrame, sessions: pd.DatetimeIndex, config: Clea
     bad_tick = extreme & reverts
     # The bar after a bad tick carries the reverting return; it is not news either.
     after_tick = bad_tick.shift(1, fill_value=False).astype(bool)
-    large_move = extreme & ~reverts & ~after_tick
+    # The large-move flag must be known at the close of its own day: whether the move reverts tomorrow
+    # is not, so every extreme day is flagged (a bad tick too: at that close it looks like news).
+    # ``after_tick`` only uses today's return and yesterday's, so it is known today as well.
+    large_move = extreme & ~after_tick
     report.bad_ticks = int(bad_tick.sum())
 
     # 5. Split-adjustment failures: an adjusted series should never jump by a split ratio.
