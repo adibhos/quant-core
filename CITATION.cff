@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "quantcore: shared trading-research infrastructure"
+abstract: "Survivorship-aware data pipeline, event-driven backtester with limit orders, IBKR cost model, independent risk manager and Monte Carlo study tools."
+authors:
+  - family-names: Hossain
+    given-names: Adib
+    affiliation: Independent
+repository-code: "https://github.com/adibhos/quant-core"
+license: MIT
+version: "0.2.0"
+date-released: "2026-12-04"
+type: software
